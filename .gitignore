@@ -1,0 +1,44 @@
+# Build outputs & binaries
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+*.nupkg
+*.zip
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# CAD / BIM artifacts & backups
+*.rvt
+*.rfa
+*.dwg
+*.dxf
+*.dwt
+*.pcf
+*.smlx
+*.nwc
+*.nwd
+*.dcf
+*.bak
+*.bak.*
+*.log
+*.err
+plot.log
+
+# Local staging / backups / IDE
+backup*/
+_backup*/
+staging-*/
+instalacao_backup/
+ErrorReports/
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

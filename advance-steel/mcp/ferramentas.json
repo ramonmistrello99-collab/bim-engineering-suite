@@ -1,0 +1,318 @@
+{
+  "contrato": "asrm2.mcp.ferramentas",
+  "versao": 1,
+  "observacao": "Fonte única das ferramentas do MCP do AS RM 2.0. onde=plugin: executada no Advance Steel (método [Ferramenta(nome)] em AS_RM2/src/Mcp); onde=servidor: executada no próprio servidor (asrm_mcp.py), sem tocar no AS. test-mcp-ferramentas.py confere os dois lados.",
+  "ferramentas": [
+    {
+      "nome": "sessoes",
+      "onde": "servidor",
+      "leitura": true,
+      "titulo": "Advance Steel abertos",
+      "descricao": "Lista os Advance Steel abertos nesta máquina com o AS RM 2.0 (pid, modelo ativo, salvo/não salvo, livre/ocupado, execução do fluxo). Use primeiro; as outras ferramentas do plugin pedem 'sessao' (pid) quando há mais de um AS aberto.",
+      "entrada": {"type": "object", "properties": {}, "additionalProperties": false}
+    },
+    {
+      "nome": "estado",
+      "onde": "plugin",
+      "leitura": true,
+      "titulo": "Estado do AS e do modelo",
+      "descricao": "Modelo ativo (arquivo, salvo, GUID, unidades, perfil do fluxo), se o AS está livre, execução do fluxo, documentos abertos e contadores do MCP. sha=true calcula o SHA-256 do DWG (lento em modelos grandes).",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}, "sha": {"type": "boolean"}}, "additionalProperties": false}
+    },
+    {
+      "nome": "resumo_modelo",
+      "onde": "plugin",
+      "leitura": true,
+      "titulo": "Resumo do modelo",
+      "descricao": "Visão de engenheiro do modelo: total de peças, chapas, vigas, conjuntos, massa total (as mesmas massas da lista de materiais do fluxo), perfis com comprimento e massa, chapas por espessura, materiais, parafusos por norma/classe/diâmetro/local, contagem de objetos por tipo e alertas (sem marca, sem massa, sem material).",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}}, "additionalProperties": false}
+    },
+    {
+      "nome": "listar_pecas",
+      "onde": "plugin",
+      "leitura": true,
+      "titulo": "Listar peças",
+      "descricao": "Peças de fabricação (chapas e vigas) com marca, conjunto, perfil, material, dimensões e massa. Filtros combináveis; paginação por inicio/limite. 'handle' devolvido é o do AS (aceito por objeto e imagem_do_modelo).",
+      "entrada": {"type": "object", "properties": {
+        "sessao": {"type": "integer"},
+        "tipo": {"type": "string", "enum": ["chapa", "viga"]},
+        "perfil": {"type": "string", "description": "trecho do nome do perfil ou da peça (ex.: W200, Pipe1STD, CHAPA 6.35)"},
+        "material": {"type": "string"},
+        "marca": {"type": "string", "description": "marca de peça exata"},
+        "conjunto": {"type": "string", "description": "marca de conjunto exata"},
+        "handles": {"type": "array", "items": {"type": "string"}},
+        "sem_marca": {"type": "boolean"},
+        "sem_massa": {"type": "boolean"},
+        "principais": {"type": "boolean", "description": "só as peças principais de conjunto"},
+        "inicio": {"type": "integer", "minimum": 0},
+        "limite": {"type": "integer", "minimum": 1, "maximum": 2000}
+      }, "additionalProperties": false}
+    },
+    {
+      "nome": "conjuntos",
+      "onde": "plugin",
+      "leitura": true,
+      "titulo": "Conjuntos (montagens)",
+      "descricao": "Conjuntos do modelo: peça principal, quantidade de peças, massa e itens (marca, quantidade, descrição, massa unitária). conjunto=<marca> para ver um só.",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}, "conjunto": {"type": "string"}, "limite": {"type": "integer", "minimum": 1, "maximum": 3000}}, "additionalProperties": false}
+    },
+    {
+      "nome": "objeto",
+      "onde": "plugin",
+      "leitura": true,
+      "titulo": "Detalhes de um objeto",
+      "descricao": "Tudo o que a API do AS informa de um objeto pelo handle (do AS ou da entidade AutoCAD): tipo, camada, função, material, revestimento, marcas (peça, conjunto oficina/campo, prefixos), principal, extensão 3D, atributos de usuário, furos, peças ligadas; viga: perfil, comprimento, pontos inicial/final, rotação; chapa: espessura, dimensões, normal; parafuso: norma, classe, diâmetro, comprimento, local, folga.",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}, "handle": {"type": "string"}}, "required": ["handle"], "additionalProperties": false}
+    },
+    {
+      "nome": "folhas",
+      "onde": "plugin",
+      "leitura": true,
+      "titulo": "Folhas (desenhos derivados)",
+      "descricao": "Pranchas nativas registradas no modelo: arquivo DWG, código, se precisa de atualização (detalhe desatualizado), data, e cada detalhe (título, tipo, escala, conjuntos e peças desenhados). Também diz se a numeração está em dia. Para VER a folha use imagem_da_folha (PDF).",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}}, "additionalProperties": false}
+    },
+    {
+      "nome": "imagem_do_modelo",
+      "onde": "plugin",
+      "leitura": true,
+      "titulo": "Imagem do modelo 3D",
+      "descricao": "PNG do modelo desenhado fora da tela (não muda a vista do usuário). vista: iso_se, iso_sw, iso_ne, iso_nw, topo, fundo, frente, tras, direita, esquerda. handles: mostra só essas peças (handle do AS ou da entidade) com zoom nelas. estilo: sombreado_arestas (padrão), sombreado, conceitual, arame, oculto.",
+      "entrada": {"type": "object", "properties": {
+        "sessao": {"type": "integer"},
+        "vista": {"type": "string", "enum": ["iso_se", "iso_sw", "iso_ne", "iso_nw", "topo", "fundo", "frente", "tras", "direita", "esquerda"]},
+        "handles": {"type": "array", "items": {"type": "string"}},
+        "estilo": {"type": "string", "enum": ["sombreado_arestas", "sombreado", "conceitual", "arame", "oculto"]},
+        "largura": {"type": "integer", "minimum": 200, "maximum": 3000},
+        "altura": {"type": "integer", "minimum": 200, "maximum": 3000},
+        "margem": {"type": "number", "minimum": 0, "maximum": 1}
+      }, "additionalProperties": false}
+    },
+    {
+      "nome": "fluxo_plano",
+      "onde": "plugin",
+      "leitura": true,
+      "titulo": "Plano do fluxo de pranchas",
+      "descricao": "Plano do fluxo do perfil ativo (equipamentos: tanque, chute, estrutura...): folhas previstas, escopo e pendências que bloqueiam a geração. Não vale para o perfil Plataforma (usa a rotina própria).",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}}, "additionalProperties": false}
+    },
+    {
+      "nome": "fluxo_verificar",
+      "onde": "plugin",
+      "leitura": true,
+      "titulo": "Verificar o fluxo",
+      "descricao": "A mesma conferência do botão '1 Verificar': detalhes nativos, lista, cobertura das peças nas folhas e pendências da revisão.",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}}, "additionalProperties": false}
+    },
+    {
+      "nome": "fluxo_job",
+      "onde": "plugin",
+      "leitura": true,
+      "titulo": "Andamento da execução do fluxo",
+      "descricao": "Situação da execução do fluxo de pranchas (etapas, resultado, erro) - funciona durante a execução.",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}}, "additionalProperties": false}
+    },
+    {
+      "nome": "salvar_modelo",
+      "onde": "plugin",
+      "leitura": false,
+      "titulo": "Salvar o modelo (Ctrl+S)",
+      "descricao": "Salva o DWG ativo como o Ctrl+S do usuário (QSAVE na fila do documento). Só use quando o usuário pediu para rodar algo que exige o modelo salvo (fluxo, csharp_escrita) e concordou em salvar. Confira depois com estado (modelo.salvo = true).",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}}, "additionalProperties": false}
+    },
+    {
+      "nome": "fluxo_preparar",
+      "onde": "plugin",
+      "leitura": false,
+      "titulo": "Preparar o fluxo de pranchas",
+      "descricao": "Confere o que falta para o fluxo de pranchas rodar neste modelo (perfil, cadastro da plataforma, dados de emissão) e acerta o arquivo de fluxo de um modelo movido/copiado (mesmo GUID e nome). Com copiar_cadastro_de=<Fluxo_*.json de outro modelo>, copia o cadastro da plataforma trocando os caminhos para a pasta deste modelo (nunca inventa cliente, projetista ou revisão). Exige o modelo salvo.",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}, "copiar_cadastro_de": {"type": "string"}}, "additionalProperties": false}
+    },
+    {
+      "nome": "fluxo_executar",
+      "onde": "plugin",
+      "leitura": false,
+      "titulo": "Executar o fluxo de pranchas",
+      "descricao": "Inicia a execução do fluxo de pranchas da PLATAFORMA (o mesmo job dos botões): completo (gera, lista, confere, entrega), gerar (reaproveita as folhas que já existem), refazer (REDESENHA as folhas de peças e de conjuntos do AS depois de mudar o modelo - peça apagada, corte ou furo alterado - e trata tudo de novo: tabelas, cotas, PDF, NC, DWG, planilha, conferência e nota; as folhas antigas vão para Details\\_descartes; folha editada à mão faz parar antes de mexer: folha_liberar), materiais, entregar, tags, refinar (corrige, refaz PDF/DWG/qualidade sem refazer as folhas) ou retomar (execução interrompida). Volta logo; acompanhe com fluxo_job. Exige o modelo salvo; durante a execução o AS fica ocupado para as outras ferramentas e o usuário não deve usar o AS (nem girar a vista: um comando aberto faz a etapa nativa falhar). A revisão do Claude no fim (e a IA no reparo das folhas) só roda com 'Revisão pela IA (Claude)' ligada em Perfil e opções - padrão desligada; com o MCP, revise você mesmo depois com folha_revisar/conferir_folhas.",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}, "etapa": {"type": "string", "enum": ["completo", "gerar", "refazer", "materiais", "entregar", "tags", "refinar", "retomar"]}}, "required": ["etapa"], "additionalProperties": false}
+    },
+    {
+      "nome": "fluxo_cancelar",
+      "onde": "plugin",
+      "leitura": false,
+      "titulo": "Cancelar a execução do fluxo",
+      "descricao": "Pede o cancelamento da execução do fluxo no fim da etapa atual (não interrompe uma operação do AS no meio). job_id = jobId de fluxo_job.",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}, "job_id": {"type": "string"}}, "required": ["job_id"], "additionalProperties": false}
+    },
+    {
+      "nome": "folha_corrigir",
+      "onde": "plugin",
+      "leitura": false,
+      "titulo": "Corrigir uma folha (ajustes finos)",
+      "descricao": "Aplica ajustes finos numa FOLHA (DWG da prancha) com o motor que o fluxo usa para a revisão do Claude: mover_texto (rótulo do AS - a ponta fica na peça -, nome de vista, tag do plugin ou número de cota), mover_numero_cota, mover_linha_cota (d = mm perpendicular), apagar_cota (só cota REPETIDA, sem texto digitado), apagar_marca (só marca de peça REPETIDA: outra com o mesmo texto fica na folha) e trocar_marcas (alvo e alvo2 trocam de lugar). Cada ajuste: alvo = texto/número como aparece; caixa_mm = [x0,y0,x1,y1] do alvo em mm do papel (de texto_da_folha); mover_texto: dx/dy até 120 mm (organizar as marcas de uma vista apertada em colunas fora do desenho - o fluxo já faz isso sozinho na etapa corrigir, organizar_marcas.py); número e linha de cota: até 40 mm. Até 40 ajustes por chamada. Só aplica se o lugar novo estiver livre (ou o livre mais perto, até 6 mm em volta, para deslocamentos de até 15 mm); senão recusa e diz por quê. Copia a folha antes (folha_desfazer). Abre a folha no AS por alguns segundos e volta ao documento ativo; recusa folha aberta no editor. Depois confira com folha_pdf + imagem_da_folha.",
+      "entrada": {"type": "object", "properties": {
+        "sessao": {"type": "integer"},
+        "folha": {"type": "string", "description": "caminho do DWG, código (DF-02) ou nome (Sheet 002)"},
+        "ajustes": {"type": "array", "maxItems": 40, "items": {"type": "object", "properties": {
+          "tipo": {"type": "string", "enum": ["mover_texto", "mover_numero_cota", "mover_linha_cota", "apagar_cota", "apagar_marca", "trocar_marcas"]},
+          "alvo": {"type": "string"}, "alvo2": {"type": "string"},
+          "caixa_mm": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+          "dx": {"type": "number"}, "dy": {"type": "number"}, "d": {"type": "number"}, "motivo": {"type": "string"}},
+          "required": ["tipo", "alvo", "caixa_mm"]}},
+        "proteger": {"type": "boolean", "description": "marca a folha como editada (o fluxo não a refaz e as correções ficam)"}
+      }, "required": ["folha", "ajustes"], "additionalProperties": false}
+    },
+    {
+      "nome": "folha_pdf",
+      "onde": "plugin",
+      "leitura": true,
+      "titulo": "PDF de folhas (publicação do plugin)",
+      "descricao": "Publica o PDF de uma ou mais folhas pelo plugin (a mesma plotagem do fluxo: A1 sem margem, 1:1), sem abrir as folhas na tela, numa pasta do MCP (não mexe nos PDFs da obra). Use depois de folha_corrigir para ver o resultado com imagem_da_folha/texto_da_folha/conferir_folhas. Como no fluxo, desliga o IMAGEFRAME da folha se estiver ligado.",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}, "folhas": {"type": "array", "items": {"type": "string"}, "maxItems": 30}, "folha": {"type": "string"}}, "additionalProperties": false}
+    },
+    {
+      "nome": "folha_revisar",
+      "onde": "plugin",
+      "leitura": true,
+      "titulo": "Revisão geométrica das folhas (plugin)",
+      "descricao": "A revisão GEOMÉTRICA do plugin (a mesma da etapa qualidade do fluxo), que vê o que a conferência pelo PDF não vê: número de cota riscado por outra cota, rótulo/marca encostado ou cortado por linha de cota, cota perto/longe da peça, cota em outra vista, vista sobre vista, nome de vista longe, cota sem sentido ou repetida. Devolve tipo, texto e caixa_mm de cada problema (prontos para folha_corrigir). Abre cada folha só para leitura e volta ao documento ativo.",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}, "folhas": {"type": "array", "items": {"type": "string"}, "maxItems": 30}, "folha": {"type": "string"}}, "additionalProperties": false}
+    },
+    {
+      "nome": "folha_liberar",
+      "onde": "plugin",
+      "leitura": false,
+      "titulo": "Liberar uma folha protegida",
+      "descricao": "Tira a proteção de folha editada (à mão ou pela IA com folha_corrigir - o fluxo protege sozinho a folha que mudou depois da geração): o próximo Gerar pranchas / refazer_conjuntos pode refazê-la e as edições se perdem. O mesmo do botão Liberar folha da janela de edição manual. Só com o usuário de acordo.",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}, "folha": {"type": "string"}}, "required": ["folha"], "additionalProperties": false}
+    },
+    {
+      "nome": "folha_desfazer",
+      "onde": "plugin",
+      "leitura": false,
+      "titulo": "Desfazer a última correção de uma folha",
+      "descricao": "Volta a folha para a cópia feita antes da última folha_corrigir dela (a versão desfeita fica guardada). Chamadas seguidas voltam cópias mais antigas. Recusa folha aberta no editor.",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}, "folha": {"type": "string"}}, "required": ["folha"], "additionalProperties": false}
+    },
+    {
+      "nome": "csharp_leitura",
+      "onde": "plugin",
+      "leitura": true,
+      "titulo": "Rodar C# (sem gravar)",
+      "descricao": "Compila e roda um trecho C# DENTRO do AS com acesso à API .NET do Advance Steel e do AutoCAD, para investigar o que as outras ferramentas não cobrem. Tudo o que o trecho mudar é DESFEITO no fim (acesso do AS descartado, transação abortada). 'codigo' é o corpo de um método que recebe 'ctx' (TrechoContexto: ctx.Abrir(handle), ctx.IdsDoModelo(), ctx.Inventario(), ctx.Banco, ctx.Transacao, ctx.Escrever(texto)) e devolve um objeto (vira JSON). Descarte com using todo FilerObject aberto (DatabaseManager.Open). Nunca faça laço infinito (trava o AS). O trecho fica guardado para auditoria.",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}, "codigo": {"type": "string"}, "descricao": {"type": "string", "description": "uma linha dizendo o que o trecho investiga"}}, "required": ["codigo", "descricao"], "additionalProperties": false}
+    },
+    {
+      "nome": "csharp_escrita",
+      "onde": "plugin",
+      "leitura": false,
+      "titulo": "Rodar C# que ALTERA o modelo",
+      "descricao": "Como csharp_leitura, mas GRAVA as alterações se o trecho terminar sem erro (com erro, tudo é desfeito). Só roda com o modelo salvo (o arquivo salvo é o ponto de volta). Use só para correções combinadas com o usuário; prefira testar antes com csharp_leitura e conferir depois com objeto/imagem_do_modelo.",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}, "codigo": {"type": "string"}, "descricao": {"type": "string"}}, "required": ["codigo", "descricao"], "additionalProperties": false}
+    },
+    {
+      "nome": "abrir_modelo",
+      "onde": "plugin",
+      "leitura": false,
+      "titulo": "Abrir (ou ativar) um modelo no AS",
+      "descricao": "Abre um DWG pelo caminho completo no Advance Steel e o deixa como documento ATIVO; se já está aberto, só ativa. É a única ferramenta que troca o documento ativo: use quando o usuário pedir para abrir ('abre aí') ou quando o modelo da tarefa não é o ativo - não peça ao usuário para abrir. Não fecha nada e não salva nada. Recusa com a execução do fluxo de pranchas em andamento. O AS precisa ter pelo menos um desenho aberto (o Desenho1 da abertura serve). Depois: estado (um modelo recém-aberto pode aparecer como não salvo: salvar_modelo antes de fluxo_executar).",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}, "arquivo": {"type": "string", "description": "caminho completo do DWG"}, "somente_leitura": {"type": "boolean", "description": "abrir sem poder gravar (padrão: falso)"}}, "required": ["arquivo"], "additionalProperties": false}
+    },
+    {
+      "nome": "interferencias",
+      "onde": "plugin",
+      "leitura": true,
+      "titulo": "Interferência entre peças (sólido x sólido)",
+      "descricao": "Acha os pares de peças (vigas retas e chapas planas) cujos sólidos se INTERPENETRAM: peça entrando em outra, corte de ponta que passou do lugar, chapa atravessando perfil. Rode antes de emitir e depois de qualquer mudança de geometria. Método: caixas -> arestas de um corpo que furam o outro -> amostragem de pontos dentro dos dois corpos; devolve por par os handles, marcas, conjuntos, volume APROXIMADO e a caixa da parte comum (mm do modelo), do maior para o menor. Encosto de solda/apoio não conta (volume ~0). volume_min_mm3 (padrão 500) e espessura_min_mm (padrão 1,0: menor dimensão da caixa; tira o encosto de modelagem, ex.: chapa de piso 0,8 mm dentro da viga - use 0 para ver tudo). handles limita aos pares que envolvem essas peças. Peças curvas/poligonais, parafusos e soldas ficam de fora (vêm contados em fora_da_conferencia). Um modelo de ~120 peças leva ~5 s.",
+      "entrada": {"type": "object", "properties": {
+        "sessao": {"type": "integer"},
+        "volume_min_mm3": {"type": "number", "minimum": 1},
+        "espessura_min_mm": {"type": "number", "minimum": 0},
+        "handles": {"type": "array", "items": {"type": "string"}, "description": "só os pares que envolvem estas peças (handle do AS ou da entidade)"},
+        "limite": {"type": "integer", "minimum": 1, "maximum": 1000, "description": "quantos pares devolver (padrão 60)"},
+        "tempo_max_s": {"type": "number", "minimum": 5, "maximum": 900, "description": "para e avisa 'incompleto' depois deste tempo (padrão 90)"}
+      }, "additionalProperties": false}
+    },
+    {
+      "nome": "cortar_peca",
+      "onde": "plugin",
+      "leitura": false,
+      "titulo": "Corte de ponta de viga por um plano",
+      "descricao": "Troca o corte de ponta (encurtamento) de uma viga/perfil por um PLANO dado por um ponto e a normal, em mm e coordenadas do mundo: é como se corrige uma ponta que entra em outra peça ou fica curta (ex.: mão-francesa rente por baixo da viga = ponto na face de baixo da viga, normal [0,0,1]). ponta = 'ini' ou 'fim' (os pontos inicio/fim de objeto). O sentido da normal não importa. Se a ponta não tem corte, cria um. Devolve antes/depois (extensão, comprimento, volume) e a conferência pelos vértices do corpo (a ponta tem de ficar no plano e a peça de um lado só). SEMPRE rode primeiro com simular=true (aplica, mede e desfaz - nada é gravado, roda até com o modelo não salvo); para gravar (simular=false) o modelo tem de estar salvo e o usuário de acordo; se a conferência falhar, nada é gravado. Depois de gravar: salvar_modelo, interferencias, e fluxo_executar etapa=refazer (as folhas e o NC da marca ficaram desatualizados).",
+      "entrada": {"type": "object", "properties": {
+        "sessao": {"type": "integer"},
+        "handle": {"type": "string"},
+        "ponta": {"type": "string", "enum": ["ini", "fim"]},
+        "ponto": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "description": "um ponto do plano de corte [x,y,z] em mm (mundo)"},
+        "normal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "description": "normal do plano [x,y,z]"},
+        "simular": {"type": "boolean", "description": "true = aplica, mede e desfaz (padrão: falso = grava)"}
+      }, "required": ["handle", "ponta", "ponto", "normal"], "additionalProperties": false}
+    },
+    {
+      "nome": "fluxo_etapas",
+      "onde": "plugin",
+      "leitura": false,
+      "titulo": "Rodar etapas avulsas do fluxo de pranchas",
+      "descricao": "Roda etapas AVULSAS do fluxo de pranchas da plataforma, na ordem dada, como JOB (mesmo executor, diário, job.log e conferência final dos botões; acompanhe com fluxo_job). Para o que os pacotes de fluxo_executar não cobrem, ex.: 'notas,pdf' depois de recriar uma folha de montagem, 'dados,tabelas,pdf' depois de mudar o cadastro, 'pdf,dwg,qualidade' para emitir sem refazer. Etapas aceitas: quadro, dados, tabelas, notas, montagem, elevacoes, bases, organizar, rearranjar, pdf, cotas, ajustes, nc, dwg, mudancas, excel, conferir, qualidade, corrigir, revisao_manual, situacao. NÃO aceita o que numera ou muda o modelo, cria/redesenha folha do AS ou entrega (refazer_*, fabricar, numerar, projeto, arranjo, eixos, polivigas, entrega): para isso use fluxo_executar (gerar, refazer, entregar). Etapa desligada em Perfil e opções é pulada e vem em desligadas_nas_opcoes. Exige o modelo salvo; durante a execução o usuário não deve usar o AS.",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}, "etapas": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 40, "description": "nomes das etapas, na ordem (ex.: [\"notas\", \"pdf\"])"}}, "required": ["etapas"], "additionalProperties": false}
+    },
+    {
+      "nome": "publicar_entrega",
+      "onde": "servidor",
+      "leitura": false,
+      "titulo": "Publicar a entrega na pasta de emissão",
+      "descricao": "Publica uma pasta Entrega_REVxx_<id> (montada por fluxo_executar entregar/refinar) na pasta de EMISSÃO da obra, sem tocar no AS: (1) confere a entrega (caderno PDF, páginas, pesos totais lidos do PDF, arquivos NC/DXF); (2) faz backup da emissão atual numa pasta irmã '<emissão>_backup_AAAAMMDD' (só se ainda não houver backup do dia - o primeiro do dia é o que vale); (3) espelha a entrega na emissão (o que não está na entrega sai da emissão); (4) copia os arquivos de 'copias' (origem relativa à ENTREGA -> destino: pasta ou arquivo; ex.: o caderno para a raiz do projeto e para a pasta do pedido). simular=true só lista o que faria. Publicar é sobrescrever a emissão vigente: só com o usuário de acordo. Confira antes o caderno (imagem_da_folha/conferir_folhas).",
+      "entrada": {"type": "object", "properties": {
+        "entrega": {"type": "string", "description": "pasta Entrega_REVxx_<id>"},
+        "emissao": {"type": "string", "description": "pasta de emissão da obra (será espelho da entrega)"},
+        "copias": {"type": "array", "items": {"type": "object", "properties": {
+          "origem_relativa": {"type": "string", "description": "arquivo dentro da entrega (ex.: '01 - PDF Pranchas\\\\1010_REV00.pdf')"},
+          "destino": {"type": "string", "description": "pasta existente ou caminho completo do arquivo de destino"}
+        }, "required": ["origem_relativa", "destino"], "additionalProperties": false}},
+        "pasta_backup": {"type": "string", "description": "opcional: onde guardar o backup da emissão atual (padrão: '<emissão>_backup_AAAAMMDD', irmã da emissão)"},
+        "simular": {"type": "boolean"}
+      }, "required": ["entrega", "emissao"], "additionalProperties": false}
+    },
+    {
+      "nome": "pdfs_do_modelo",
+      "onde": "servidor",
+      "leitura": true,
+      "titulo": "PDFs das folhas",
+      "descricao": "Acha os PDFs das pranchas do modelo (pasta do modelo, Automacao_RMV1, emissões): caminho, páginas, data e se é mais antigo que o DWG da folha. Sem 'modelo', usa o modelo ativo do AS.",
+      "entrada": {"type": "object", "properties": {"sessao": {"type": "integer"}, "modelo": {"type": "string", "description": "caminho do DWG do modelo (opcional)"}, "pasta": {"type": "string", "description": "procurar só nesta pasta (opcional)"}}, "additionalProperties": false}
+    },
+    {
+      "nome": "imagem_da_folha",
+      "onde": "servidor",
+      "leitura": true,
+      "titulo": "Imagem de uma folha (PDF)",
+      "descricao": "PNG de uma página de PDF de prancha, inteira ou ampliada numa região, para revisar como um projetista. regiao=[x0,y0,x1,y1] em mm do papel com origem no canto INFERIOR esquerdo (A1 = 841 x 594) ou quadrante: 'inteira', 'se' (superior esquerdo), 'sd', 'ie', 'id', 'carimbo'. Devolve também o tamanho do papel. Para ler textos/números exatos use texto_da_folha.",
+      "entrada": {"type": "object", "properties": {
+        "pdf": {"type": "string"}, "pagina": {"type": "integer", "minimum": 1},
+        "regiao": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+        "quadrante": {"type": "string", "enum": ["inteira", "se", "sd", "ie", "id", "carimbo"]},
+        "largura": {"type": "integer", "minimum": 300, "maximum": 4000}
+      }, "required": ["pdf"], "additionalProperties": false}
+    },
+    {
+      "nome": "texto_da_folha",
+      "onde": "servidor",
+      "leitura": true,
+      "titulo": "Textos de uma folha (PDF)",
+      "descricao": "Textos da página do PDF com posição em mm (origem no canto inferior esquerdo), altura e rotação: cotas, marcas, títulos, tabelas, carimbo. Filtros: regiao [x0,y0,x1,y1] e contem (trecho do texto).",
+      "entrada": {"type": "object", "properties": {
+        "pdf": {"type": "string"}, "pagina": {"type": "integer", "minimum": 1},
+        "regiao": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+        "contem": {"type": "string"}, "limite": {"type": "integer", "minimum": 1, "maximum": 5000}
+      }, "required": ["pdf"], "additionalProperties": false}
+    },
+    {
+      "nome": "conferir_folhas",
+      "onde": "servidor",
+      "leitura": true,
+      "titulo": "Conferência de qualidade das folhas",
+      "descricao": "Roda a conferência automática BIM Engineering Suite (qa_pranchas.py) num PDF ou pasta de PDFs: nota 0-100 por folha e geral e a lista de problemas (sobreposição, texto invadindo tabela/carimbo, fora da margem, texto pequeno, carimbo vazio, folha vazia, peso zero, marca girada, desenho na faixa do carimbo, aproveitamento). Grava imagens com os problemas marcados.",
+      "entrada": {"type": "object", "properties": {"pdf": {"type": "string", "description": "PDF ou pasta com PDFs"}, "saida": {"type": "string"}}, "required": ["pdf"], "additionalProperties": false}
+    }
+  ]
+}
